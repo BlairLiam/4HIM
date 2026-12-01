@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { inventoryItems } from '../data'
 import { Header, Panel } from '../components/Shared'
 
@@ -8,17 +8,23 @@ function formatCurrency(value) {
 
 function CartDrawer({ cartItems, cartCount, estimatedTotal, onClose, onQuantityChange }) {
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
     function closeOnEscape(event) {
       if (event.key === 'Escape') onClose()
     }
 
     document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+    }
   }, [onClose])
 
   return (
     <div className="cart-drawer-layer">
-      <button className="cart-drawer-backdrop" aria-label="Close cart" onClick={onClose} />
+      <button className="cart-drawer-backdrop" aria-label="Dismiss cart drawer" onClick={onClose} />
       <aside className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
         <div className="cart-drawer-header">
           <div>
@@ -63,6 +69,7 @@ export default function ProductBookingCatalog({ page }) {
   }))
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
   const estimatedTotal = cartItems.reduce((total, item) => total + item.unitPrice * item.quantity, 0)
+  const closeCart = useCallback(() => setCartOpen(false), [])
 
   function addToCart(id) {
     setCart((items) => {
@@ -118,7 +125,7 @@ export default function ProductBookingCatalog({ page }) {
         cartItems={cartItems}
         cartCount={cartCount}
         estimatedTotal={estimatedTotal}
-        onClose={() => setCartOpen(false)}
+        onClose={closeCart}
         onQuantityChange={updateQuantity}
       />}
     </Panel>
